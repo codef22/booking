@@ -4,10 +4,9 @@ from rest_framework.exceptions import MethodNotAllowed
 from rest_framework.views import APIView
 from rest_framework.viewsets import ModelViewSet, ReadOnlyModelViewSet
 from rest_framework.response import Response
-from rest_framework.permissions import AllowAny
+from rest_framework.permissions import AllowAny, IsAuthenticated
 
 from django.shortcuts import get_object_or_404
-from rest_framework.exceptions import ValidationError
 
 from booking.models import (
     ServiceOffering,
@@ -39,7 +38,7 @@ class ServiceOfferingViewSet(ModelViewSet):
     # )
 
     # serializer_class = ServiceOfferingSerializer
-    permission_classes = [AllowAny]
+    permission_classes = [IsAuthenticated]
     
     def get_queryset(self):
         queryset = ServiceOffering.objects.all()
@@ -110,31 +109,34 @@ class AvailabilitySlotViewSet(ModelViewSet):
 
     queryset = AvailabilitySlot.objects.all()
 
-    # def get_queryset(self):
-    #     return AvailabilitySlot.objects.select_related(
-    #         "provider"
-    #     ).order_by("start_at")
     def get_queryset(self):
-
-        queryset = AvailabilitySlot.objects.select_related(
+        return AvailabilitySlot.objects.select_related(
             "provider"
         ).order_by("start_at")
 
-        provider_id = self.request.query_params.get("provider_id")
 
-        if provider_id is not None:
+class WhoAmIAPIView(APIView):
+    permission_classes = [IsAuthenticated]
 
-            if not provider_id.isdigit():
-                 raise ValidationError({
-                    "provider_id": "Provider ID must be a number."
-                })
+    def get(self, request):
+        return Response({
+            "id": request.user.id,
+            "username": request.user.get_username(),
+            "is_authenticated": request.user.is_authenticated,
+            "authentication_type": (
+                type(request.successful_authenticator).__name__
+            ),
+        })
 
-            queryset = queryset.filter(
-                provider_id=provider_id
-            )
 
-        return queryset
 
+
+
+
+
+
+# ====================== old ========================
+'''
 
 class ServicesListApiView(
     mixins.ListModelMixin,
@@ -218,3 +220,6 @@ class ServiceDetailV2APIView(generics.RetrieveUpdateAPIView):
 
     serializer_class = ServiceOfferingSerializer
     permission_classes = [AllowAny]
+
+
+'''
